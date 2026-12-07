@@ -30,19 +30,24 @@ motor LeftLift(PORT20, ratio18_1, false);
 motor ClawInOut(PORT17, ratio6_1, false);
 motor ClawUpDownMotor(PORT18, ratio36_1, false);
 
+// Toggle
 motor AutoToggleMotor(PORT11, ratio18_1, false);
 
-double GpsXOffset = -220.0;
-double GpsYOffset = -110.0;
-double gpsHeadingOffset = 180.0;
+double GpsXOffset = -220.0; // 220mm left of robot center
+double GpsYOffset = -110.0; // 110mm behind robot center
+double gpsHeadingOffset = 180.0; // 180 degrees offset to match robot forward direction
 
 bool slowModeEnabled = false;
 bool slowModePressed = false;
 
-gps position(PORT16, GpsXOffset, GpsYOffset, distanceUnits::mm, gpsHeadingOffset, turnType::right);
+gps transform(PORT16, GpsXOffset, GpsYOffset, distanceUnits::mm, gpsHeadingOffset, turnType::right);
 
-constexpr int driveSpeed = 75;
-constexpr int slowDriveSpeed = 45;
+// Speed settings (in %)
+constexpr int driveSpeed = 80;
+constexpr int slowDriveSpeed = 40;
+constexpr int liftUpSpeed = 100;
+constexpr int liftDownSpeed = 70;
+constexpr int clawUpDownSpeed = 40;
 
 static double clamp(double value, double min, double max) {
   if (value < min) {
@@ -54,7 +59,7 @@ static double clamp(double value, double min, double max) {
   return value;
 }
 
-static void driveTank(int forward, int turn, bool slowMode) {
+inline void drive(int forward, int turn, bool slowMode) {
   const double scale = slowMode
       ? slowDriveSpeed / 100.0
       : driveSpeed / 100.0;
@@ -89,9 +94,10 @@ void autonomous(void) {
 
 void usercontrol(void) {
   while (true) {
-    int driveY = Controller1.Axis3.position();
-    int turnX = Controller1.Axis1.position();
-
+    // DRIVE
+    drive(Controller1.Axis3.position(), Controller1.Axis1.position(), slowModeEnabled);
+    
+    // SLOWMODE
     if (Controller1.ButtonRight.pressing() && !slowModePressed) {
       slowModePressed = true;
       slowModeEnabled = !slowModeEnabled;
@@ -99,12 +105,51 @@ void usercontrol(void) {
       slowModePressed = false;
     }
 
-    driveTank(driveY, turnX, slowModeEnabled);
+    // LIFT
+    if (Controller1.ButtonL1.pressing()) {
+      LeftLift.spin(directionType::fwd, liftUpSpeed, velocityUnits::pct);
+      RightLift.spin(directionType::rev, liftUpSpeed, velocityUnits::pct);
+    } else if (Controller1.ButtonL2.pressing()) {
+      LeftLift.spin(directionType::fwd, liftDownSpeed, velocityUnits::pct);
+      RightLift.spin(directionType::rev, liftDownSpeed, velocityUnits::pct);
+    } else {
+      if(Controller1.ButtonA.pressing()) {
+        LeftLift.spin(directionType::fwd, liftUpSpeed/2, velocityUnits::pct);
+      } else if (Controller1.ButtonB.pressing()) {
+        LeftLift.spin(directionType::rev, liftUpSpeed/2, velocityUnits::pct);
+      } else {
+        LeftLift.stop(brakeType::hold);
+      }
+      if(Controller1.ButtonX.pressing()) {
+        RightLift.spin(directionType::rev, liftUpSpeed/2, velocityUnits::pct);
+      } else if (Controller1.ButtonY.pressing()) {
+        RightLift.spin(directionType::fwd, liftUpSpeed/2, velocityUnits::pct);
+      } else {
+        RightLift.stop(brakeType::hold);
+      }
+    }
+
+    // CLAW
+    if (Controller1.ButtonR1.pressing()) {
+      ClawInOut.spin(directionType::fwd, 100, velocityUnits::pct);
+    } else if (Controller1.ButtonR2.pressing()) {
+      ClawInOut.spin(directionType::rev, 100, velocityUnits::pct);
+    } else {
+      ClawInOut.stop(brakeType::hold);
+    }
+    if (Controller1.ButtonUp.pressing()){
+      ClawUpDownMotor.spin(directionType::fwd, clawUpDownSpeed, velocityUnits::pct);
+    } else if (Controller1.ButtonDown.pressing()) {
+      ClawUpDownMotor.spin(directionType::rev, clawUpDownSpeed, velocityUnits::pct);
+    } else {
+      ClawUpDownMotor.stop(brakeType::hold);
+    }
+
     wait(20, msec);
   }
 }
 
-void displayMotorTemperatures() {
+inline void displayMotorTemperatures() {
   Controller1.Screen.clearScreen();
   Controller1.Screen.setCursor(1, 1);
   Controller1.Screen.print("DrL:%.0f DrR:%.0f",
@@ -115,7 +160,7 @@ void displayMotorTemperatures() {
                             LeftLift.temperature(temperatureUnits::celsius),
                             RightLift.temperature(temperatureUnits::celsius));
   Controller1.Screen.setCursor(3, 1);
-  Controller1.Screen.print("ClawIO:%.0f ClawUD:%.0f C",
+  Controller1.Screen.print("ClawIO:%.0f ClawUD:%.0f",
                             ClawInOut.temperature(temperatureUnits::celsius),
                             ClawUpDownMotor.temperature(temperatureUnits::celsius));
 }
