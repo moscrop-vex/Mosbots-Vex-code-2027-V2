@@ -4,7 +4,7 @@
 		"json": 2
 	},
 	"project": {
-		"name": "Mosbots VEX V5 - Codename Henry V2 (2027)",
+		"name": "HenryV2",
 		"description": "",
 		"creationDate": "12/4/2026, 3:59:41 PM",
 		"platform": "V5",
@@ -12,15 +12,7 @@
 		"slot": 1,
 		"sdkVersion": "V5_20240802_15_00_00",
 		"cpp": {
-			"includePath": [
-				"${workspaceFolder}/include",
-				"${workspaceFolder}/src",
-				"/home/errortoast/sdk/vexv5/include",
-				"/home/errortoast/sdk/vexv5/clang/8.0.0/include",
-				"/home/errortoast/sdk/vexv5/gcc/include",
-				"/home/errortoast/sdk/vexv5/gcc/include/c++/4.9.3",
-				"/home/errortoast/sdk/vexv5/gcc/include/c++/4.9.3/arm-none-eabi/armv7-ar/thumb"
-			],
+			"includePath": [],
 			"printf_float": true
 		}
 	}

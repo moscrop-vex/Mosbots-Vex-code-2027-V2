@@ -33,9 +33,9 @@ motor ClawUpDownMotor(PORT18, ratio36_1, false);
 // Toggle
 motor AutoToggleMotor(PORT11, ratio18_1, false);
 
-double GpsXOffset = -220.0; // 220mm left of robot center
-double GpsYOffset = -110.0; // 110mm behind robot center
-double gpsHeadingOffset = 180.0; // 180 degrees offset to match robot forward direction
+constexpr double GpsXOffset = -220.0; // 220mm left of robot center
+constexpr double GpsYOffset = -110.0; // 110mm behind robot center
+constexpr double gpsHeadingOffset = 180.0; // 180 degrees offset to match robot forward direction
 
 bool slowModeEnabled = false;
 bool slowModePressed = false;
@@ -96,7 +96,7 @@ void usercontrol(void) {
   while (true) {
     // DRIVE
     drive(Controller1.Axis3.position(), Controller1.Axis1.position(), slowModeEnabled);
-    
+
     // SLOWMODE
     if (Controller1.ButtonRight.pressing() && !slowModePressed) {
       slowModePressed = true;
@@ -106,12 +106,12 @@ void usercontrol(void) {
     }
 
     // LIFT
-    if (Controller1.ButtonL1.pressing()) {
+    if (Controller1.ButtonR1.pressing()) {
       LeftLift.spin(directionType::fwd, liftUpSpeed, velocityUnits::pct);
       RightLift.spin(directionType::rev, liftUpSpeed, velocityUnits::pct);
-    } else if (Controller1.ButtonL2.pressing()) {
-      LeftLift.spin(directionType::fwd, liftDownSpeed, velocityUnits::pct);
-      RightLift.spin(directionType::rev, liftDownSpeed, velocityUnits::pct);
+    } else if (Controller1.ButtonR2.pressing()) {
+      LeftLift.spin(directionType::rev, liftDownSpeed, velocityUnits::pct);
+      RightLift.spin(directionType::fwd, liftDownSpeed, velocityUnits::pct);
     } else {
       if(Controller1.ButtonA.pressing()) {
         LeftLift.spin(directionType::fwd, liftUpSpeed/2, velocityUnits::pct);
@@ -130,9 +130,9 @@ void usercontrol(void) {
     }
 
     // CLAW
-    if (Controller1.ButtonR1.pressing()) {
+    if (Controller1.ButtonL1.pressing()) {
       ClawInOut.spin(directionType::fwd, 100, velocityUnits::pct);
-    } else if (Controller1.ButtonR2.pressing()) {
+    } else if (Controller1.ButtonL2.pressing()) {
       ClawInOut.spin(directionType::rev, 100, velocityUnits::pct);
     } else {
       ClawInOut.stop(brakeType::hold);
@@ -152,9 +152,15 @@ void usercontrol(void) {
 inline void displayMotorTemperatures() {
   Controller1.Screen.clearScreen();
   Controller1.Screen.setCursor(1, 1);
-  Controller1.Screen.print("DrL:%.0f DrR:%.0f",
-                            (DriveLeft1.temperature(temperatureUnits::celsius)+DriveLeft2.temperature(temperatureUnits::celsius))/2,
-                            (DriveRight1.temperature(temperatureUnits::celsius)+DriveRight2.temperature(temperatureUnits::celsius))/2);
+  if(slowModeEnabled){
+    Controller1.Screen.print("(S) DrL:%.0f (S) DrR:%.0f",
+                              (DriveLeft1.temperature(temperatureUnits::celsius)+DriveLeft2.temperature(temperatureUnits::celsius))/2,
+                              (DriveRight1.temperature(temperatureUnits::celsius)+DriveRight2.temperature(temperatureUnits::celsius))/2);
+  }else {
+    Controller1.Screen.print("DrL:%.0f DrR:%.0f",
+                              (DriveLeft1.temperature(temperatureUnits::celsius)+DriveLeft2.temperature(temperatureUnits::celsius))/2,
+                              (DriveRight1.temperature(temperatureUnits::celsius)+DriveRight2.temperature(temperatureUnits::celsius))/2);
+  }
   Controller1.Screen.setCursor(2, 1);
   Controller1.Screen.print("LLift:%.0f RLift:%.0f",
                             LeftLift.temperature(temperatureUnits::celsius),
