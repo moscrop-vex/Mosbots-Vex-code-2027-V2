@@ -29,7 +29,7 @@ motor LeftLift(PORT20, ratio18_1, false);
 
 // Claw
 motor ClawInOut(PORT17, ratio6_1, false);
-motor ClawUpDownMotor(PORT18, ratio36_1, false);
+motor ClawUpDownMotor(PORT18, ratio36_1, false); // ts doesnt exist anymore
 
 // Toggle
 motor AutoToggleMotor(PORT11, ratio18_1, false);
@@ -83,6 +83,26 @@ static void drive(int forward, int turn, bool slowMode)
   DriveRight2.spin(directionType::fwd, rightSpeed, velocityUnits::pct);
 }
 
+// Move lift: positive speed = up, negative speed = down, 0 = stop (hold)
+static void moveLift(int speed)
+{
+  if (speed > 0)
+  {
+    LeftLift.spin(directionType::fwd, speed, velocityUnits::pct);
+    RightLift.spin(directionType::rev, speed, velocityUnits::pct);
+  }
+  else if (speed < 0)
+  {
+    LeftLift.spin(directionType::rev, -speed, velocityUnits::pct);
+    RightLift.spin(directionType::fwd, -speed, velocityUnits::pct);
+  }
+  else
+  {
+    LeftLift.stop(brakeType::hold);
+    RightLift.stop(brakeType::hold);
+  }
+}
+
 void pre_auton(void)
 {
   DriveLeft1.setStopping(brakeType::brake);
@@ -103,14 +123,12 @@ void autonomous(void)
 {
   const int autoDriveSpeed = 70;  
 
-  LeftLift.spin(directionType::fwd, liftUpSpeed, velocityUnits::pct);
-  RightLift.spin(directionType::rev, liftUpSpeed, velocityUnits::pct);
+  moveLift(liftUpSpeed);
   wait(100, msec);
-  LeftLift.stop(brakeType::hold);
-  RightLift.stop(brakeType::hold);
+  moveLift(0);
 
   drive(autoDriveSpeed, 0, false);
-  wait(700, msec);
+  wait(800, msec);
   drive(0, 0, false);
 
   drive(0, 100, false);
@@ -143,13 +161,11 @@ void usercontrol(void)
     // LIFT
     if (Controller1.ButtonR1.pressing())
     {
-      LeftLift.spin(directionType::fwd, liftUpSpeed, velocityUnits::pct);
-      RightLift.spin(directionType::rev, liftUpSpeed, velocityUnits::pct);
+      moveLift(liftUpSpeed);
     }
     else if (Controller1.ButtonR2.pressing())
     {
-      LeftLift.spin(directionType::rev, liftDownSpeed, velocityUnits::pct);
-      RightLift.spin(directionType::fwd, liftDownSpeed, velocityUnits::pct);
+      moveLift(-liftDownSpeed);
     }
     else
     {
