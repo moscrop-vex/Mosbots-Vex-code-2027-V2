@@ -29,7 +29,6 @@ motor LeftLift(PORT20, ratio18_1, false);
 
 // Claw
 motor ClawInOut(PORT17, ratio6_1, false);
-motor ClawUpDownMotor(PORT18, ratio36_1, false); // ts doesnt exist anymore
 
 // Toggle
 motor AutoToggleMotor(PORT11, ratio18_1, false);
@@ -40,8 +39,6 @@ constexpr double gpsHeadingOffset = 180.0; // 180 degrees offset to match robot 
 
 bool slowModeEnabled = false;
 bool slowModePressed = false;
-
-gps transform(PORT16, GpsXOffset, GpsYOffset, distanceUnits::mm, gpsHeadingOffset, turnType::right);
 
 // Speed settings (in %)
 constexpr int driveSpeed = 80;
@@ -114,14 +111,13 @@ void pre_auton(void)
   RightLift.setStopping(vex::brakeType::hold);
 
   ClawInOut.setStopping(brakeType::hold);
-  ClawUpDownMotor.setStopping(brakeType::hold);
 
   AutoToggleMotor.stop(brakeType::hold);
 }
 
-void autonomous(void)
+void autonRight(void)
 {
-  const int autoDriveSpeed = 70;  
+  const int autoDriveSpeed = 70;
 
   moveLift(liftUpSpeed);
   wait(100, msec);
@@ -138,6 +134,48 @@ void autonomous(void)
   drive(autoDriveSpeed, 0, false);
   wait(900, msec);
   drive(0, 0, false);
+}
+
+void autonLeft(void)
+{
+  const int autoDriveSpeed = 70;
+
+  moveLift(liftUpSpeed);
+  wait(100, msec);
+  moveLift(0);
+
+  drive(autoDriveSpeed, 0, false);
+  wait(800, msec);
+  drive(0, 0, false);
+
+  drive(0, -100, false);
+  wait(400, msec);
+  drive(0, 0, false);
+
+  drive(autoDriveSpeed, 0, false);
+  wait(900, msec);
+  drive(0, 0, false);
+}
+
+struct AutonRoutine
+{
+  const char *name;
+  void (*run)(void);
+};
+
+const AutonRoutine autons[] = {
+    {"Right", autonRight},
+    {"Left", autonLeft},
+};
+
+constexpr int autonCount = sizeof(autons) / sizeof(autons[0]);
+int autonIndex = 0;
+bool autonLeftPressed = false;
+bool autonRightPressed = false;
+
+void autonomous(void)
+{
+  autons[autonIndex].run();
 }
 
 void usercontrol(void)
@@ -208,18 +246,6 @@ void usercontrol(void)
     {
       ClawInOut.stop(brakeType::hold);
     }
-    if (Controller1.ButtonUp.pressing())
-    {
-      ClawUpDownMotor.spin(directionType::fwd, clawUpDownSpeed, velocityUnits::pct);
-    }
-    else if (Controller1.ButtonDown.pressing())
-    {
-      ClawUpDownMotor.spin(directionType::rev, clawUpDownSpeed, velocityUnits::pct);
-    }
-    else
-    {
-      ClawUpDownMotor.stop(brakeType::hold);
-    }
 
     wait(20, msec);
   }
@@ -246,8 +272,56 @@ inline void displayMotorTemperatures()
                            LeftLift.temperature(temperatureUnits::celsius),
                            RightLift.temperature(temperatureUnits::celsius));
   Controller1.Screen.setCursor(3, 1);
-  Controller1.Screen.print("ClawIO:%.0f",
-                           ClawInOut.temperature(temperatureUnits::celsius));
+  Controller1.Screen.print("Claw:%.0f Auton:%s",
+                           ClawInOut.temperature(temperatureUnits::celsius),
+                           autons[autonIndex].name);
+}
+
+void displayAutonSelection()
+{
+  Controller1.Screen.clearScreen();
+  Controller1.Screen.setCursor(1, 1);
+  Controller1.Screen.print("Auton: %s", autons[autonIndex].name);
+  Controller1.Screen.setCursor(2, 1);
+  Controller1.Screen.print("Left/Right to change");
+}
+
+bool updateAutonSelector()
+{
+  if (Competition.isAutonomous())
+  {
+    return false;
+  }
+
+  const int previousIndex = autonIndex;
+
+  if (Controller1.ButtonLeft.pressing())
+  {
+    if (!autonLeftPressed)
+    {
+      autonLeftPressed = true;
+      autonIndex = (autonIndex + autonCount - 1) % autonCount;
+    }
+  }
+  else
+  {
+    autonLeftPressed = false;
+  }
+
+  if (!Competition.isEnabled() && Controller1.ButtonRight.pressing())
+  {
+    if (!autonRightPressed)
+    {
+      autonRightPressed = true;
+      autonIndex = (autonIndex + 1) % autonCount;
+    }
+  }
+  else
+  {
+    autonRightPressed = false;
+  }
+
+  return autonIndex != previousIndex;
 }
 
 int main()
@@ -259,9 +333,39 @@ int main()
 
   Controller1.Screen.clearScreen();
 
+  bool selectorVisible = false;
+  bool wasEnabled = false;
+  int tempDisplayTimer = 0;
+
   while (true)
   {
-    // displayMotorTemperatures();
-    wait(1000, msec);
+    const bool enabled = Competition.isEnabled();
+
+    if (!enabled)
+    {
+      if (!selectorVisible || updateAutonSelector())
+      {
+        displayAutonSelection();
+        selectorVisible = true;
+      }
+    }
+    else
+    {
+      selectorVisible = false;
+      if (!wasEnabled || tempDisplayTimer <= 0 || updateAutonSelector())
+      {
+        displayMotorTemperatures();
+        tempDisplayTimer = 1000 / 20;
+      }
+    }
+
+    wasEnabled = enabled;
+
+    if (tempDisplayTimer > 0)
+    {
+      tempDisplayTimer--;
+    }
+
+    wait(20, msec);
   }
 }
