@@ -143,7 +143,7 @@ void autonRight(void)
   drive(0, 0, false);
 
   moveLift(-liftDownSpeed);
-  wait(500, msec);
+  wait(700, msec);
   moveLift(0);
 
   ClawInOut.spin(directionType::rev, 100, velocityUnits::pct);
@@ -177,7 +177,7 @@ void autonLeft(void)
   drive(0, 0, false);
 
   moveLift(-liftDownSpeed);
-  wait(500, msec);
+  wait(700, msec);
   moveLift(0);
 
   ClawInOut.spin(directionType::rev, 100, velocityUnits::pct);
@@ -202,8 +202,8 @@ const AutonRoutine autons[] = {
 
 constexpr int autonCount = sizeof(autons) / sizeof(autons[0]);
 int autonIndex = 0;
-bool autonLeftPressed = false;
-bool autonRightPressed = false;
+bool autonUpPressed = false;
+bool autonDownPressed = false;
 
 void autonomous(void)
 {
@@ -315,42 +315,42 @@ void displayAutonSelection()
   Controller1.Screen.setCursor(1, 1);
   Controller1.Screen.print("Auton: %s", autons[autonIndex].name);
   Controller1.Screen.setCursor(2, 1);
-  Controller1.Screen.print("Left/Right to change");
+  Controller1.Screen.print("Up/Down to change");
 }
 
 bool updateAutonSelector()
 {
-  if (Competition.isEnabled())
+  if (Competition.isAutonomous())
   {
     return false;
   }
 
   const int previousIndex = autonIndex;
 
-  if (Controller1.ButtonLeft.pressing())
+  if (Controller1.ButtonUp.pressing())
   {
-    if (!autonLeftPressed)
+    if (!autonUpPressed)
     {
-      autonLeftPressed = true;
+      autonUpPressed = true;
       autonIndex = (autonIndex + autonCount - 1) % autonCount;
     }
   }
   else
   {
-    autonLeftPressed = false;
+    autonUpPressed = false;
   }
 
-  if (Controller1.ButtonRight.pressing())
+  if (Controller1.ButtonDown.pressing())
   {
-    if (!autonRightPressed)
+    if (!autonDownPressed)
     {
-      autonRightPressed = true;
+      autonDownPressed = true;
       autonIndex = (autonIndex + 1) % autonCount;
     }
   }
   else
   {
-    autonRightPressed = false;
+    autonDownPressed = false;
   }
 
   return autonIndex != previousIndex;
