@@ -47,10 +47,8 @@ constexpr int liftUpSpeed = 100;
 constexpr int liftDownSpeed = 70;
 constexpr int clawUpDownSpeed = 40;
 
-// Autonomous Rotation Settings
-constexpr double rotationTolerance = 3.0; // in degrees
-// Autonomous Movement Settings
-constexpr double positionTolerance = 30.0; // in mm
+// Auton settings
+constexpr int autoDriveSpeed = 70;
 
 inline double clamp(double value, double min, double max)
 {
@@ -80,7 +78,6 @@ static void drive(int forward, int turn, bool slowMode)
   DriveRight2.spin(directionType::fwd, rightSpeed, velocityUnits::pct);
 }
 
-// Move lift: positive speed = up, negative speed = down, 0 = stop (hold)
 static void moveLift(int speed)
 {
   if (speed > 0)
@@ -115,45 +112,80 @@ void pre_auton(void)
   AutoToggleMotor.stop(brakeType::hold);
 }
 
+void autonToggle(){
+  drive(100,0,false);
+  wait(400,msec);
+  drive(-100,0,false);
+  wait(700,msec);
+  drive(0,0,false);
+  wait(300,msec);
+}
+
 void autonRight(void)
 {
-  const int autoDriveSpeed = 70;
-
   moveLift(liftUpSpeed);
-  wait(100, msec);
+  wait(800, msec);
   moveLift(0);
+
+  autonToggle();
+  autonToggle();
 
   drive(autoDriveSpeed, 0, false);
   wait(800, msec);
   drive(0, 0, false);
 
-  drive(0, 100, false);
-  wait(400, msec);
+  drive(0, 65, false);
+  wait(625, msec);
   drive(0, 0, false);
 
   drive(autoDriveSpeed, 0, false);
-  wait(900, msec);
+  wait(1300, msec);
+  drive(0, 0, false);
+
+  moveLift(-liftDownSpeed);
+  wait(500, msec);
+  moveLift(0);
+
+  ClawInOut.spin(directionType::rev, 100, velocityUnits::pct);
+  wait(300,msec);
+  ClawInOut.stop(brakeType::hold);
+
+  drive(-100, 0 ,false);
+  wait(1000,msec);
   drive(0, 0, false);
 }
 
 void autonLeft(void)
 {
-  const int autoDriveSpeed = 70;
-
   moveLift(liftUpSpeed);
-  wait(100, msec);
+  wait(800, msec);
   moveLift(0);
+
+  autonToggle();
+  autonToggle();
 
   drive(autoDriveSpeed, 0, false);
   wait(800, msec);
   drive(0, 0, false);
 
-  drive(0, -100, false);
-  wait(400, msec);
+  drive(0, -65, false);
+  wait(625, msec);
   drive(0, 0, false);
 
   drive(autoDriveSpeed, 0, false);
-  wait(900, msec);
+  wait(1300, msec);
+  drive(0, 0, false);
+
+  moveLift(-liftDownSpeed);
+  wait(500, msec);
+  moveLift(0);
+
+  ClawInOut.spin(directionType::rev, 100, velocityUnits::pct);
+  wait(300,msec);
+  ClawInOut.stop(brakeType::hold);
+
+  drive(-100, 0 ,false);
+  wait(1000,msec);
   drive(0, 0, false);
 }
 
