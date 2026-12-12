@@ -139,7 +139,7 @@ void autonRight(void)
   drive(0, 0, false);
 
   drive(autoDriveSpeed, 0, false);
-  wait(1300, msec);
+  wait(1600, msec);
   drive(0, 0, false);
 
   moveLift(-liftDownSpeed);
@@ -173,7 +173,7 @@ void autonLeft(void)
   drive(0, 0, false);
 
   drive(autoDriveSpeed, 0, false);
-  wait(1300, msec);
+  wait(1600, msec);
   drive(0, 0, false);
 
   moveLift(-liftDownSpeed);
