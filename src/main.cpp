@@ -320,7 +320,7 @@ void displayAutonSelection()
 
 bool updateAutonSelector()
 {
-  if (Competition.isAutonomous())
+  if (Competition.isEnabled())
   {
     return false;
   }
@@ -340,7 +340,7 @@ bool updateAutonSelector()
     autonLeftPressed = false;
   }
 
-  if (!Competition.isEnabled() && Controller1.ButtonRight.pressing())
+  if (Controller1.ButtonRight.pressing())
   {
     if (!autonRightPressed)
     {
