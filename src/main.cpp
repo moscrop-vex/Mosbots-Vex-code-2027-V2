@@ -147,7 +147,7 @@ void autonRight(void)
   ClawInOut.stop(brakeType::hold);
 
   drive(-100, 0 ,false);
-  wait(1000,msec);
+  wait(300,msec);
   drive(0, 0, false);
 }
 
@@ -181,7 +181,7 @@ void autonLeft(void)
   ClawInOut.stop(brakeType::hold);
 
   drive(-100, 0 ,false);
-  wait(1000,msec);
+  wait(300,msec);
   drive(0, 0, false);
 }
 
@@ -200,6 +200,15 @@ constexpr int autonCount = sizeof(autons) / sizeof(autons[0]);
 int autonIndex = 0;
 bool autonUpPressed = false;
 bool autonDownPressed = false;
+bool brainTouchPressed = false;
+
+// Brain touchscreen selector layout (V5 screen is 480 x 272)
+constexpr int selectorTitleY = 40;
+constexpr int selectorLeft = 20;
+constexpr int selectorTopY = 60;
+constexpr int selectorWidth = 440;
+constexpr int selectorRowHeight = 50;
+constexpr int selectorGap = 12;
 
 void autonomous(void)
 {
@@ -305,13 +314,37 @@ inline void displayMotorTemperatures()
                            autons[autonIndex].name);
 }
 
+void drawAutonSelector()
+{
+  Brain.Screen.clearScreen();
+  Brain.Screen.setFont(mono30);
+  Brain.Screen.setPenColor(white);
+  Brain.Screen.setFillColor(black);
+  Brain.Screen.printAt(selectorLeft, selectorTitleY, "Select Autonomous");
+
+  for (int i = 0; i < autonCount; i++)
+  {
+    const int rowY = selectorTopY + i * (selectorRowHeight + selectorGap);
+    const bool selected = (i == autonIndex);
+    Brain.Screen.drawRectangle(selectorLeft, rowY, selectorWidth, selectorRowHeight,
+                               selected ? blue : black);
+    Brain.Screen.setPenColor(white);
+    Brain.Screen.setFillColor(selected ? blue : black);
+    Brain.Screen.printAt(selectorLeft + 15, rowY + 35, false, "%s", autons[i].name);
+  }
+
+  Brain.Screen.setPenColor(white);
+  Brain.Screen.setFillColor(black);
+  Brain.Screen.printAt(selectorLeft, 250, "Tap a name to select");
+}
+
 void displayAutonSelection()
 {
   Controller1.Screen.clearScreen();
   Controller1.Screen.setCursor(1, 1);
   Controller1.Screen.print("Auton: %s", autons[autonIndex].name);
   Controller1.Screen.setCursor(2, 1);
-  Controller1.Screen.print("Up/Down to change");
+  Controller1.Screen.print("Select on Brain");
 }
 
 bool updateAutonSelector()
@@ -323,6 +356,32 @@ bool updateAutonSelector()
 
   const int previousIndex = autonIndex;
 
+  // Brain touchscreen always responds, even while disabled by field control.
+  if (Brain.Screen.pressing())
+  {
+    if (!brainTouchPressed)
+    {
+      brainTouchPressed = true;
+      const int x = Brain.Screen.xPosition();
+      const int y = Brain.Screen.yPosition();
+      for (int i = 0; i < autonCount; i++)
+      {
+        const int rowY = selectorTopY + i * (selectorRowHeight + selectorGap);
+        if (x >= selectorLeft && x <= selectorLeft + selectorWidth &&
+            y >= rowY && y <= rowY + selectorRowHeight)
+        {
+          autonIndex = i;
+          break;
+        }
+      }
+    }
+  }
+  else
+  {
+    brainTouchPressed = false;
+  }
+
+  // Controller arrows only work when the robot is not field-disabled.
   if (Controller1.ButtonUp.pressing())
   {
     if (!autonUpPressed)
@@ -360,6 +419,7 @@ int main()
   pre_auton();
 
   Controller1.Screen.clearScreen();
+  drawAutonSelector();
 
   bool selectorVisible = false;
   bool wasEnabled = false;
@@ -368,10 +428,16 @@ int main()
   while (true)
   {
     const bool enabled = Competition.isEnabled();
+    const bool changed = updateAutonSelector();
+
+    if (changed)
+    {
+      drawAutonSelector();
+    }
 
     if (!enabled)
     {
-      if (!selectorVisible || updateAutonSelector())
+      if (!selectorVisible || changed)
       {
         displayAutonSelection();
         selectorVisible = true;
@@ -380,7 +446,7 @@ int main()
     else
     {
       selectorVisible = false;
-      if (!wasEnabled || tempDisplayTimer <= 0 || updateAutonSelector())
+      if (!wasEnabled || tempDisplayTimer <= 0 || changed)
       {
         displayMotorTemperatures();
         tempDisplayTimer = 1000 / 20;
