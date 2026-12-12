@@ -33,10 +33,6 @@ motor ClawInOut(PORT17, ratio6_1, false);
 // Toggle
 motor AutoToggleMotor(PORT11, ratio18_1, false);
 
-constexpr double GpsXOffset = -3350.0;     // 220mm left of robot center
-constexpr double GpsYOffset = -140.0;      // 110mm behind robot center
-constexpr double gpsHeadingOffset = 180.0; // 180 degrees offset to match robot forward direction
-
 bool slowModeEnabled = false;
 bool slowModePressed = false;
 
