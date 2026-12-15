@@ -8,7 +8,6 @@
 /*----------------------------------------------------------------------------*/
 
 #include "vex.h"
-#include <cmath>
 
 using namespace vex;
 
@@ -42,8 +41,6 @@ constexpr int slowDriveSpeed = 40;
 constexpr int liftUpSpeed = 100;
 constexpr int liftDownSpeed = 70;
 constexpr int clawUpDownSpeed = 40;
-
-// Auton settings
 constexpr int autoDriveSpeed = 70;
 
 inline double clamp(double value, double min, double max)
@@ -356,7 +353,6 @@ bool updateAutonSelector()
 
   const int previousIndex = autonIndex;
 
-  // Brain touchscreen always responds, even while disabled by field control.
   if (Brain.Screen.pressing())
   {
     if (!brainTouchPressed)
@@ -381,7 +377,6 @@ bool updateAutonSelector()
     brainTouchPressed = false;
   }
 
-  // Controller arrows only work when the robot is not field-disabled.
   if (Controller1.ButtonUp.pressing())
   {
     if (!autonUpPressed)
