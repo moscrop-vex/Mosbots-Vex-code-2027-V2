@@ -1,7 +1,7 @@
 /*----------------------------------------------------------------------------*/
 /*                                                                            */
 /*    Module:       main.cpp                                                  */
-/*    Author:       errortoast                                                */
+/*    Author:       errortoast and friends                                    */
 /*    Created:      12/4/2026, 3:59:41 PM                                     */
 /*    Description:  V5 project                                                */
 /*                                                                            */
