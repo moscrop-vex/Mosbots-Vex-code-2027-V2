@@ -39,7 +39,7 @@ bool slowModePressed = false;
 constexpr int driveSpeed = 80;
 constexpr int slowDriveSpeed = 40;
 constexpr int liftUpSpeed = 100;
-constexpr int liftDownSpeed = 70;
+constexpr int liftDownSpeed = 50;
 constexpr int clawUpDownSpeed = 40;
 constexpr int autoDriveSpeed = 70;
 
